@@ -418,7 +418,7 @@ describe("SimPayClient integrations", () => {
 
     const basePayload: DirectBillingTransactionNotification = {
       id: "dc261d4f-31ef-4728-bfd6-97bbe2a5ef0a",
-      serviceId: "e14f8074",
+      service_id: "e14f8074",
       status: "transaction_db_payed",
       values: {
         net: 11.07,
@@ -430,7 +430,7 @@ describe("SimPayClient integrations", () => {
         failure: "https://www.simpay.pl/failure",
       },
       control: "test",
-      number_from: "48123123123",
+      number_from: 48123123123,
       provider: 1,
       signature: "",
     };
@@ -466,14 +466,14 @@ describe("SimPayClient integrations", () => {
       client.notifications.directbilling.verify({
         payload: {
           id: "dc261d4f-31ef-4728-bfd6-97bbe2a5ef0a",
-          serviceId: "e14f8074",
+          service_id: "e14f8074",
           status: "transaction_db_payed",
           values: {
             net: 11.07,
             gross: 13.61,
             partner: 5,
           },
-          number_from: "48123123123",
+          number_from: 48123123123,
           provider: 1,
           signature: "a".repeat(64),
         },

@@ -203,16 +203,21 @@ export interface DirectBillingTransactionNotificationReturns {
 
 export interface DirectBillingTransactionNotification {
   id: string;
-  serviceId: string;
+  /** Numeric id or short string id, depending on the service settings. */
+  service_id: number | string;
   status:
     | "transaction_db_new"
     | "transaction_db_confirmed"
     | "transaction_db_payed"
-    | "transaction_db_rejected";
+    | "transaction_db_rejected"
+    | "transaction_db_canceled"
+    | "transaction_db_generate_error";
   values: DirectBillingTransactionNotificationValues;
   returns?: DirectBillingTransactionNotificationReturns;
   control?: string;
-  number_from: string;
-  provider: number;
+  /** Sent only when known. */
+  number_from?: number;
+  /** Sent only when known. */
+  provider?: number;
   signature: string;
 }

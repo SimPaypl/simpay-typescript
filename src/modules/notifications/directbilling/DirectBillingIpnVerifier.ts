@@ -99,12 +99,10 @@ export class DirectBillingIpnVerifier {
     const p = payload as Record<string, unknown>;
     return (
       typeof p.id === "string" &&
-      typeof p.serviceId === "string" &&
+      (typeof p.service_id === "number" || typeof p.service_id === "string") &&
       typeof p.status === "string" &&
       typeof p.values === "object" &&
       p.values !== null &&
-      typeof p.number_from === "string" &&
-      typeof p.provider === "number" &&
       typeof p.signature === "string"
     );
   }

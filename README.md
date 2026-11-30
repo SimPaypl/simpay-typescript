@@ -921,7 +921,7 @@ app.post("/webhooks/simpay/directbilling", async (req, res) => {
       case "transaction_db_rejected": {
         console.log("direct billing notification", {
           id: payload.id,
-          serviceId: payload.serviceId,
+          serviceId: payload.service_id,
           status: payload.status,
           numberFrom: payload.number_from,
           provider: payload.provider,

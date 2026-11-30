@@ -7,7 +7,7 @@ import type { DirectBillingTransactionNotification } from "../../../../../src/ty
 describe("DirectBillingIpnVerifier", () => {
   const makePayload = (): DirectBillingTransactionNotification => ({
     id: "dc261d4f-31ef-4728-bfd6-97bbe2a5ef0a",
-    serviceId: "e14f8074",
+    service_id: "e14f8074",
     status: "transaction_db_payed",
     values: {
       net: 11.07,
@@ -19,7 +19,7 @@ describe("DirectBillingIpnVerifier", () => {
       failure: "https://www.simpay.pl/failure",
     },
     control: "test",
-    number_from: "48123123123",
+    number_from: 48123123123,
     provider: 1,
     signature: "",
   });
@@ -157,5 +157,22 @@ describe("DirectBillingIpnVerifier", () => {
     );
 
     await expect(verifier.validateSourceIp("127.0.0.1")).resolves.toBe(true);
+  });
+
+  it("should accept the notification exactly as ipn sends it", async () => {
+    // Body shape and types taken from a real ipn request: numeric service_id,
+    // numeric number_from, no returns. Signature computed in PHP the way ipn does it.
+    const body =
+      '{"id":"442038c0-12e9-4fc9-900e-3122a453813e","service_id":26,"status":"transaction_db_payed","values":{"net":27,"gross":33.21,"partner":18.9},"control":"971285bb-f09d-42c3-a450-4151d0112f6f","number_from":48739257140,"provider":2,"signature":"f002a678f4c625c0ece45c0820d30b7291734174544c3ca6406bd504be79c19a"}';
+
+    const verifier = new DirectBillingIpnVerifier(
+      new DirectBillingIpnSignature(),
+      { validate: vi.fn().mockResolvedValue(true) } as never,
+      { ipn: { signatureKey: "SERVICE_IPN_KEY" } } as never,
+    );
+
+    await expect(verifier.verify({ payload: JSON.parse(body) })).resolves.toBe(
+      "OK",
+    );
   });
 });
