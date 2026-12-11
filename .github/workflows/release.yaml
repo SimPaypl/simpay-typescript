@@ -1,57 +1,49 @@
 name: Release
 
+# The file name is part of the npm trusted publisher configuration for
+# @simpay/typescript: renaming it breaks publishing.
+
 on:
   push:
     branches:
       - main
 
+# Releases run one at a time; a later push waits instead of racing the publish.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
 jobs:
   release:
+    # Only the public repository is the trusted publisher on npm. The private
+    # mirror carries the same workflow and must not try to publish.
+    if: github.repository == 'SimPaypl/simpay-typescript'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      id-token: write
+      contents: write # version commit, git tag, GitHub Release
+      pull-requests: write # "chore: release" PR
+      id-token: write # npm trusted publishing (OIDC), no NPM_TOKEN
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
+          # Node 24 ships npm 11, which trusted publishing requires.
           node-version: 24
           registry-url: https://registry.npmjs.org
 
-      # Publish only when package.json carries a version that is not on npm yet,
-      # so pushes that do not bump the version (CI, docs) do not fail the job.
-      - name: Check whether this version is already published
-        id: version
-        run: |
-          NAME=$(node -p "require('./package.json').name")
-          VERSION=$(node -p "require('./package.json').version")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
-            echo "$NAME@$VERSION is already on npm, skipping the release."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
+      - run: npm ci
 
-      - if: steps.version.outputs.publish == 'true'
-        run: npm ci
-
-      - if: steps.version.outputs.publish == 'true'
-        run: npm run build
-
-      - if: steps.version.outputs.publish == 'true'
-        run: npm publish
-
-      - name: Create git tag
-        if: steps.version.outputs.publish == 'true'
-        run: |
-          git tag v${{ steps.version.outputs.version }}
-          git push origin v${{ steps.version.outputs.version }}
-
-      - name: Create GitHub Release
-        if: steps.version.outputs.publish == 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      # v1 is the line that supports @changesets/cli 2.x (v2 requires CLI 3).
+      - name: Version PR or publish
+        uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
         with:
-          tag_name: v${{ steps.version.outputs.version }}
+          publish: npm run release:publish
+          title: "chore: release"
+          commit: "chore: release"
+          createGithubReleases: true
